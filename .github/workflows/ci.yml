@@ -41,7 +41,11 @@ jobs:
       - run: pnpm build
 
   e2e:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04 (kernel 6.19+), where mongod refuses
+    # to start ("Linux kernel versions 6.19 and newer has a known
+    # incompatibility", SERVER-121912 — tcmalloc rseq). The service container
+    # exits, every test hits ECONNREFUSED. Unpin once mongo:8 starts there.
+    runs-on: ubuntu-24.04
     services:
       mongo:
         image: mongo:8
