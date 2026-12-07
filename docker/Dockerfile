@@ -36,6 +36,11 @@ ENV MANGO_DATA_DIR=/data
 # on PATH, the server's boot-time probe leaves `dbToolsAvailable: false` and
 # the UI hides the section.
 RUN apk add --no-cache mongodb-tools
+# The runtime only ever runs `node dist/index.js`. The base image's npm, npx,
+# corepack and yarn are never called here, and their bundled dependencies
+# (cross-spawn among them) are what image scanners keep flagging.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY --from=build-server /app/server/dist ./dist
 COPY --from=build-server /out/package.json ./package.json
 COPY --from=build-server /out/node_modules ./node_modules
