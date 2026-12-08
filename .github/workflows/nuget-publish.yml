@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # The OIDC token NuGet/login exchanges for a short-lived API key.
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,9 +46,21 @@ jobs:
             -p:Version=${{ steps.ver.outputs.version }} \
             -o ../../artifacts
 
+      # Trusted Publishing: nuget.org trusts this repository and this workflow
+      # file (a policy under the account's "Trusted Publishing" page) and hands
+      # out a key valid for one hour. No stored secret, nothing to expire.
+      # Renaming this file breaks the policy until it is updated there.
+      - name: Log in to NuGet.org
+        id: nuget
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: philbir # the nuget.org profile name, not an email
+
       - name: Push to NuGet.org
+        env:
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
         run: |
           dotnet nuget push artifacts/*.nupkg \
             --source https://api.nuget.org/v3/index.json \
-            --api-key "${{ secrets.NUGET_API_KEY }}" \
+            --api-key "$NUGET_API_KEY" \
             --skip-duplicate
